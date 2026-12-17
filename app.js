@@ -766,7 +766,10 @@ function openModal(title, description, bodyHtml) {
     '<button type="button" class="close-button" data-action="close-modal" aria-label="Fechar">×</button></div>' +
     bodyHtml + '</div></div>';
   const first = el('modalRoot').querySelector('input, select, textarea, button:not(.close-button)');
-  if (first) first.focus();
+  // No celular, focar automaticamente abre o teclado e desloca a folha do
+  // formulário; o toque seguinte pode cair no fundo e fechar a tela.
+  // Só foca sozinho onde há mouse/teclado físico.
+  if (first && window.matchMedia && window.matchMedia('(pointer: fine)').matches) first.focus();
 }
 
 function closeModal() { el('modalRoot').innerHTML = ''; }
@@ -1135,10 +1138,19 @@ function init() {
       navigate('more');
     }
   });
+  // O fundo do formulário só fecha quando o toque começa e termina nele.
+  // Se o toque começou num campo e o teclado deslocou a tela, o clique final
+  // pode cair no fundo — isso não pode fechar o formulário.
+  let pointerDownOnBackdrop = false;
+  document.addEventListener('pointerdown', (event) => {
+    pointerDownOnBackdrop = !!(event.target.classList &&
+      event.target.classList.contains('modal-backdrop'));
+  });
   document.addEventListener('click', (event) => {
     const target = event.target.closest('[data-action]');
     if (!target) return;
-    if (target.dataset.action === 'backdrop' && event.target !== target) return;
+    if (target.dataset.action === 'backdrop' &&
+        (event.target !== target || !pointerDownOnBackdrop)) return;
     handleAction(target.dataset.action, target);
   });
   document.addEventListener('submit', handleSubmit);
