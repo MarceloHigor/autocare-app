@@ -1,14 +1,14 @@
-const CACHE_NAME = 'autocare-shell-v1';
+const CACHE_NAME = 'autocare-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './app.css',
   './app.js',
-  './manifest.webmanifest?v=1',
-  './icon-192.png?v=1',
-  './icon-512.png?v=1',
-  './icon-maskable-512.png?v=1',
-  './apple-touch-icon.png?v=1'
+  './manifest.webmanifest?v=2',
+  './icon-192.png?v=2',
+  './icon-512.png?v=2',
+  './icon-maskable-512.png?v=2',
+  './apple-touch-icon.png?v=2'
 ];
 
 self.addEventListener('install', (event) => {
