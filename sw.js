@@ -1,10 +1,11 @@
-const CACHE_NAME = 'autocare-shell-v2';
+const CACHE_NAME = 'autocare-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './app.css',
   './app.js',
-  './manifest.webmanifest?v=2',
+  './manifest.webmanifest?v=3',
+  './icon.svg?v=3',
   './icon-192.png?v=2',
   './icon-512.png?v=2',
   './icon-maskable-512.png?v=2',
