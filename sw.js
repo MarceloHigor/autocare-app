@@ -1,4 +1,4 @@
-const CACHE_NAME = 'autocare-shell-v5';
+const CACHE_NAME = 'autocare-shell-v6';
 const APP_SHELL = [
   './',
   './index.html',

@@ -1137,7 +1137,9 @@ function init() {
   });
   document.addEventListener('click', (event) => {
     const target = event.target.closest('[data-action]');
-    if (target) handleAction(target.dataset.action, target);
+    if (!target) return;
+    if (target.dataset.action === 'backdrop' && event.target !== target) return;
+    handleAction(target.dataset.action, target);
   });
   document.addEventListener('submit', handleSubmit);
   document.addEventListener('change', (event) => {
