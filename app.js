@@ -4,7 +4,7 @@ const CONFIG_KEY = 'autocare.config.v1';
 const CACHE_KEY = 'autocare.cache.v1';
 const PENDING_KEY = 'autocare.pending.v1';
 const API_BASE = 'https://api.github.com';
-const COLLECTIONS = ['vehicles', 'maintenances', 'scheduled'];
+const COLLECTIONS = ['vehicles', 'maintenances', 'scheduled', 'fuel'];
 
 const TAG_GROUPS = [
   ['Revisão e motor', ['Troca de óleo', 'Filtro de óleo', 'Filtro de ar', 'Filtro de combustível', 'Velas de ignição', 'Correia dentada', 'Líquido de arrefecimento', 'Reservatório de água do radiador']],
@@ -13,7 +13,7 @@ const TAG_GROUPS = [
 ];
 
 function emptyData() {
-  return { version: 1, updatedAt: null, vehicles: [], maintenances: [], scheduled: [] };
+  return { version: 2, updatedAt: null, vehicles: [], maintenances: [], scheduled: [], fuel: [] };
 }
 
 function toNumber(value) {
@@ -37,6 +37,7 @@ function normalizeData(input) {
     m.km = toNumber(m.km); m.custoPecas = toNumber(m.custoPecas); m.custoMaoObra = toNumber(m.custoMaoObra);
   });
   base.scheduled.forEach((s) => { s.kmPrevista = toNumber(s.kmPrevista); if (!s.status) s.status = 'Pendente'; });
+  base.fuel.forEach((f) => { f.km = toNumber(f.km); f.litros = toNumber(f.litros); f.precoLitro = toNumber(f.precoLitro); f.valorTotal = toNumber(f.valorTotal); });
   return base;
 }
 
@@ -483,7 +484,8 @@ function renderHome() {
       '<div><strong>' + scheduled.length + '</strong><span>Próximas agendadas</span></div></div>' +
       '<div class="hero-actions">' +
       '<button type="button" class="btn light" data-action="new-maintenance">Registrar manutenção</button>' +
-      '<button type="button" class="btn light" data-action="new-scheduled">Agendar próxima</button>' +
+       '<button type="button" class="btn light" data-action="new-scheduled">Agendar próxima</button>' +
+      '<button type="button" class="btn light" data-action="new-fuel">Registrar abastecimento</button>' +
       '<button type="button" class="btn light" data-action="update-km" data-id="' + escapeHtml(v.id) + '">Atualizar km</button>' +
       '</div></section>';
     if (vehicles.length > 1) {
@@ -509,12 +511,62 @@ function renderHome() {
     ? '<div class="record-list">' + scheduled.slice(0, 3).map(scheduledCard).join('') + '</div>'
     : emptyState('Nada agendado', 'Agende a próxima troca de óleo ou revisão por data e/ou quilometragem.');
 
+  const fuelList = sortedFuel(state.data.fuel);
+  const fuelMonth = todayISO().slice(0, 7);
+  const fuelMonthTotal = fuelList.filter((f) => String(f.data || '').startsWith(fuelMonth)).reduce((sum, f) => sum + fuelTotal(f), 0);
+  html += '<div class="section-title"><div><h2>Combustível</h2><p>Gasto no mês: ' + formatMoney(fuelMonthTotal) + '</p></div>' +
+    (vehicles.length ? '<button type="button" class="btn small secondary" data-action="open-fuel">Ver abastecimentos</button>' : '') + '</div>';
+  html += fuelList.length
+    ? '<div class="record-list">' + fuelList.slice(0, 3).map(fuelCard).join('') + '</div>'
+    : emptyState('Nenhum abastecimento registrado', 'Registre gasolina, etanol ou diesel com litros, preço e quilometragem.');
+
   html += '<div class="section-title"><div><h2>Últimas manutenções</h2></div>' +
     (vehicles.length ? '<button type="button" class="btn small secondary" data-action="new-maintenance">Registrar</button>' : '') + '</div>';
   html += recent.length
     ? '<div class="record-list">' + recent.map(maintenanceCard).join('') + '</div>'
     : emptyState('Nenhuma manutenção registrada', 'Quando fizer um serviço no carro, registre aqui com custo de peças e mão de obra.');
   return html;
+}
+
+
+function fuelTotal(f) {
+  if (f.valorTotal != null) return Number(f.valorTotal) || 0;
+  return (Number(f.litros) || 0) * (Number(f.precoLitro) || 0);
+}
+function sortedFuel(list) {
+  return [...list].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+}
+function fuelCard(f) {
+  const vehicle = vehicleById(f.veiculoId);
+  return '<article class="record-card"><div class="record-head"><h3>' + escapeHtml(f.tipo || 'Combustível') + '</h3>' +
+    '<span class="badge">' + formatMoney(fuelTotal(f)) + '</span></div>' +
+    '<div class="record-meta">' + escapeHtml(vehicleName(vehicle)) +
+    (f.data ? '<br>' + formatDate(f.data) : '') +
+    (f.km != null ? ' · ' + formatKm(f.km) : '') +
+    (f.litros != null ? '<br>' + String(f.litros).replace('.', ',') + ' litros' : '') +
+    (f.precoLitro != null ? ' · ' + formatMoney(f.precoLitro) + '/litro' : '') +
+    (f.posto ? '<br>Posto: ' + escapeHtml(f.posto) : '') + '</div>' +
+    (f.observacoes ? '<p class="record-notes">' + escapeHtml(f.observacoes) + '</p>' : '') +
+    '<div class="record-actions">' +
+    '<button type="button" class="btn small secondary" data-action="edit-fuel" data-id="' + escapeHtml(f.id) + '">Editar</button>' +
+    '<button type="button" class="btn small danger" data-action="delete-fuel" data-id="' + escapeHtml(f.id) + '">Excluir</button>' +
+    '</div></article>';
+}
+function renderFuel() {
+  const list = sortedFuel(state.data.fuel);
+  const total = list.reduce((sum, f) => sum + fuelTotal(f), 0);
+  const month = todayISO().slice(0, 7);
+  const monthTotal = list.filter((f) => String(f.data || '').startsWith(month)).reduce((sum, f) => sum + fuelTotal(f), 0);
+  const liters = list.reduce((sum, f) => sum + (Number(f.litros) || 0), 0);
+  return '<div class="page-title"><h2>Combustível</h2><p>Abastecimentos e gastos com gasolina, etanol ou diesel.</p></div>' +
+    (state.data.vehicles.length ? '<p><button type="button" class="btn" data-action="new-fuel">Registrar abastecimento</button></p>' : '') +
+    '<div class="report-summary">' +
+    '<div class="stat-card"><strong>' + formatMoney(monthTotal) + '</strong><span>Gasto no mês</span></div>' +
+    '<div class="stat-card"><strong>' + formatMoney(total) + '</strong><span>Total registrado</span></div>' +
+    '<div class="stat-card"><strong>' + String(Math.round(liters * 100) / 100).replace('.', ',') + ' L</strong><span>Litros registrados</span></div>' +
+    '<div class="stat-card"><strong>' + list.length + '</strong><span>Abastecimentos</span></div></div>' +
+    (list.length ? '<div class="record-list">' + list.map(fuelCard).join('') + '</div>'
+      : emptyState('Nenhum abastecimento', 'Registre o primeiro abastecimento com valor, litros e quilometragem.'));
 }
 
 function renderHistory() {
@@ -698,6 +750,7 @@ function render() {
   });
   if (state.view === 'history') app.innerHTML = renderHistory();
   else if (state.view === 'scheduled') app.innerHTML = renderScheduled();
+  else if (state.view === 'fuel') app.innerHTML = renderFuel();
   else if (state.view === 'reports') app.innerHTML = renderReports();
   else if (state.view === 'more') app.innerHTML = renderMore();
   else app.innerHTML = renderHome();
@@ -776,6 +829,24 @@ function openScheduledForm(scheduled) {
       fieldHtml('kmPrevista', 'Quilometragem prevista (km)', 'number', false, null, s.kmPrevista == null ? '' : s.kmPrevista) +
       fieldHtml('observacoes', 'Observações', 'textarea', false, null, s.observacoes || ''),
       'Salvar agendamento', 'data-id="' + escapeHtml(s.id || '') + '"'));
+}
+
+
+function openFuelForm(fuel) {
+  const f = fuel || {};
+  const selectedVehicle = f.veiculoId || (state.data.vehicles[0] && state.data.vehicles[0].id) || '';
+  openModal(fuel ? 'Editar abastecimento' : 'Registrar abastecimento', 'Informe o valor total ou litros e preço por litro.',
+    formShell('fuelForm',
+      fieldHtml('veiculoId', 'Veículo', 'select', true, vehicleOptions(selectedVehicle), selectedVehicle) +
+      fieldHtml('data', 'Data do abastecimento', 'date', true, null, f.data || todayISO()) +
+      fieldHtml('tipo', 'Combustível', 'select', true, ['Gasolina comum', 'Gasolina aditivada', 'Etanol', 'Diesel', 'GNV', 'Outro'], f.tipo || 'Gasolina comum') +
+      fieldHtml('valorTotal', 'Valor total pago (R$)', 'number', false, null, f.valorTotal == null ? '' : f.valorTotal) +
+      fieldHtml('litros', 'Litros abastecidos', 'number', false, null, f.litros == null ? '' : f.litros) +
+      fieldHtml('precoLitro', 'Preço por litro (R$)', 'number', false, null, f.precoLitro == null ? '' : f.precoLitro) +
+      fieldHtml('km', 'Quilometragem (km)', 'number', false, null, f.km == null ? '' : f.km) +
+      fieldHtml('posto', 'Posto', 'text', false, null, f.posto || '') +
+      fieldHtml('observacoes', 'Observações', 'textarea', false, null, f.observacoes || ''),
+      'Salvar abastecimento', 'data-id="' + escapeHtml(f.id || '') + '"'));
 }
 
 function confirmDelete(title, text, action, id) {
@@ -886,6 +957,19 @@ function handleAction(action, target) {
       });
       break;
     }
+    case 'open-fuel': navigate('fuel'); break;
+    case 'new-fuel':
+      if (!state.data.vehicles.length) { openVehicleForm(null); showToast('Cadastre o veículo primeiro.'); }
+      else openFuelForm(null);
+      break;
+    case 'edit-fuel': openFuelForm(state.data.fuel.find((f) => f.id === id)); break;
+    case 'delete-fuel':
+      confirmDelete('Excluir abastecimento?', 'Ele sai do histórico de combustível e dos totais.', 'confirm-delete-fuel', id);
+      break;
+    case 'confirm-delete-fuel':
+      state.data.fuel = state.data.fuel.filter((f) => f.id !== id);
+      closeModal(); markChanged(); showToast('Abastecimento excluído.');
+      break;
     case 'toggle-tag': toggleTag(target); break;
     case 'report-preset': {
       const preset = target.dataset.preset;
@@ -964,6 +1048,22 @@ function handleSubmit(event) {
       observacoes: values.observacoes, status: 'Pendente'
     });
     closeModal(); markChanged(); showToast('Próxima manutenção agendada.');
+  } else if (form.id === 'fuelForm') {
+    const litros = toNumber(values.litros);
+    const precoLitro = toNumber(values.precoLitro);
+    let valorTotal = toNumber(values.valorTotal);
+    if (valorTotal == null && litros != null && precoLitro != null) valorTotal = Math.round(litros * precoLitro * 100) / 100;
+    if (valorTotal == null) { showToast('Informe o valor total ou litros e preço por litro.'); return; }
+    const km = toNumber(values.km);
+    upsert('fuel', form.dataset.id || null, {
+      veiculoId: values.veiculoId, data: values.data, tipo: values.tipo,
+      valorTotal, litros, precoLitro, km, posto: values.posto, observacoes: values.observacoes
+    });
+    const vehicle = vehicleById(values.veiculoId);
+    if (vehicle && km != null && (vehicle.kmAtual == null || km > vehicle.kmAtual)) {
+      vehicle.kmAtual = km; vehicle.updatedAt = new Date().toISOString();
+    }
+    closeModal(); markChanged(); showToast('Abastecimento salvo.');
   } else if (form.id === 'reportForm') {
     state.report.start = values.start || '';
     state.report.end = values.end || '';
@@ -993,7 +1093,7 @@ function handleSubmit(event) {
       showToast('Para ativar a nuvem, preencha usuário, repositório e token.');
       render();
     } else {
-      const localEmpty = !state.data.vehicles.length && !state.data.maintenances.length && !state.data.scheduled.length;
+      const localEmpty = !state.data.vehicles.length && !state.data.maintenances.length && !state.data.scheduled.length && !state.data.fuel.length;
       if (localEmpty && !state.sha) {
         loadRemote({ force: true }).then(() => render());
       } else {
@@ -1012,7 +1112,7 @@ function handleImportFile(file) {
     const imported = normalizeData(JSON.parse(text));
     openModal('Importar backup?', 'Os dados atuais serão substituídos pelos do arquivo: ' +
       imported.vehicles.length + ' veículo(s), ' + imported.maintenances.length +
-      ' manutenção(ões) e ' + imported.scheduled.length + ' agendamento(s).',
+      ' manutenção(ões), ' + imported.scheduled.length + ' agendamento(s) e ' + imported.fuel.length + ' abastecimento(s).',
       '<div class="form-actions"><button type="button" class="btn" id="confirmImport">Importar e substituir</button>' +
       '<button type="button" class="btn ghost" data-action="close-modal">Cancelar</button></div>');
     el('confirmImport').addEventListener('click', () => {
