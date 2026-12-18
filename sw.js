@@ -1,9 +1,10 @@
-const CACHE_NAME = 'autocare-shell-v7';
+const CACHE_NAME = 'autocare-shell-v8';
 const APP_SHELL = [
   './',
   './index.html',
-  './app.css?v=7',
-  './app.js?v=7',
+  './prefs.js?v=8',
+  './app.css?v=8',
+  './app.js?v=8',
   './manifest.webmanifest?v=4',
   './icon.svg?v=4',
   './icon-192.png?v=2',
@@ -40,5 +41,17 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(event.request);
         return cached || caches.match('./index.html');
       })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow('./');
+    })
   );
 });

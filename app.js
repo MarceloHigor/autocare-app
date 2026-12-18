@@ -233,6 +233,7 @@ async function loadRemote(options) {
     saveCache(); savePending();
     setSync('ok', 'Nuvem sincronizada');
     render();
+    checkNotifications();
     return true;
   } catch (error) {
     setSync('error', 'Erro ao sincronizar');
@@ -267,6 +268,7 @@ async function saveRemote(explicitOverwrite) {
     savePending(); saveCache();
     setSync('ok', 'Nuvem sincronizada');
     if (explicitOverwrite) showToast('Suas alterações foram salvas.');
+    checkNotifications();
     return true;
   } catch (error) {
     if (isConflictStatus(error.status)) {
@@ -292,9 +294,14 @@ async function saveRemote(explicitOverwrite) {
   }
 }
 
+function checkNotifications() {
+  if (typeof window !== 'undefined' && window.AppPrefs) window.AppPrefs.checkNow();
+}
+
 function markChanged() {
   state.data.updatedAt = new Date().toISOString();
   saveCache(); render();
+  checkNotifications();
   if (cloudEnabled()) {
     state.pending = { data: clone(state.data), baseSha: state.sha, savedAt: new Date().toISOString() };
     savePending(); saveRemote(false);
@@ -405,6 +412,37 @@ function pendingScheduled() {
     .filter((s) => !s.status || s.status === 'Pendente')
     .sort((a, b) => String(a.dataPrevista || '9999').localeCompare(String(b.dataPrevista || '9999')) ||
       (a.kmPrevista == null ? 1e12 : a.kmPrevista) - (b.kmPrevista == null ? 1e12 : b.kmPrevista));
+}
+
+/*
+ * Avisos de manutenção: perto (até 7 dias ou 500 km) avisa uma vez por
+ * agendamento/alvo; vencida repete no máximo uma vez por dia.
+ */
+function autocareAlerts() {
+  const today = todayISO();
+  const alerts = [];
+  pendingScheduled().forEach((scheduled) => {
+    const alert = scheduledAlert(scheduled);
+    if (!alert) return;
+    const vehicle = vehicleById(scheduled.veiculoId);
+    const description = scheduled.descricao || 'Manutenção';
+    const where = vehicle ? ' (' + vehicleName(vehicle) + ')' : '';
+    if (alert.level === 'overdue') {
+      alerts.push({
+        key: 'manutencao-vencida-' + scheduled.id + '-' + today,
+        title: 'AutoCare: manutenção vencida',
+        body: description + where + ' — ' + alert.reasons.join(' · ') + '. Abra o AutoCare para ver os detalhes.'
+      });
+    } else {
+      alerts.push({
+        key: 'manutencao-perto-' + scheduled.id + '-' +
+          (scheduled.dataPrevista || '') + '-' + (scheduled.kmPrevista == null ? '' : scheduled.kmPrevista),
+        title: 'AutoCare: manutenção perto',
+        body: description + where + ' — ' + alert.reasons.join(' · ') + '. Abra o AutoCare para ver os detalhes.'
+      });
+    }
+  });
+  return alerts;
 }
 
 function scheduledCard(s) {
@@ -659,7 +697,7 @@ function renderReports() {
 
 function renderMore() {
   const vehicles = state.data.vehicles;
-  let html = '<div class="page-title"><h2>Mais</h2><p>Veículos, sincronização e backup.</p></div>';
+  let html = '<div class="page-title"><h2>Mais</h2><p>Veículos, aparência, notificações, sincronização e backup.</p></div>';
   html += '<div class="section-title"><div><h2>Veículos</h2></div>' +
     '<button type="button" class="btn small secondary" data-action="new-vehicle">Novo veículo</button></div>';
   html += vehicles.length
@@ -673,6 +711,8 @@ function renderMore() {
         '<button type="button" class="btn small danger" data-action="delete-vehicle" data-id="' + escapeHtml(v.id) + '">Excluir</button>' +
         '</div></article>').join('') + '</div>'
     : emptyState('Nenhum veículo', 'Cadastre seu veículo para começar.');
+
+  if (typeof window !== 'undefined' && window.AppPrefs) html += window.AppPrefs.settingsHtml();
 
   const cfg = state.config || {};
   html += '<div class="section-title"><div><h2>Sincronização e backup</h2>' +
@@ -904,6 +944,7 @@ function toggleTag(button) {
 }
 
 function handleAction(action, target) {
+  if (typeof window !== 'undefined' && window.AppPrefs && window.AppPrefs.handleAction(action, target)) return;
   const id = target.dataset.id;
   switch (action) {
     case 'close-modal': closeModal(); break;
@@ -1165,9 +1206,17 @@ function init() {
   });
   window.addEventListener('online', () => {
     if (cloudEnabled() && state.pending) saveRemote(false);
+    checkNotifications();
   });
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* offline opcional */ });
+  }
+  if (window.AppPrefs) {
+    window.AppPrefs.init({
+      getAlerts: () => autocareAlerts(),
+      onChange: () => render(),
+      toast: showToast
+    });
   }
   if (cloudEnabled()) {
     if (state.pending) saveRemote(false);
@@ -1181,5 +1230,5 @@ if (typeof document !== 'undefined') {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalizeData, emptyData, encodeBase64Utf8, decodeBase64Utf8, escapeHtml, isConflictStatus, TAG_GROUPS };
+  module.exports = { normalizeData, emptyData, encodeBase64Utf8, decodeBase64Utf8, escapeHtml, isConflictStatus, TAG_GROUPS, scheduledAlert, autocareAlerts, state };
 }

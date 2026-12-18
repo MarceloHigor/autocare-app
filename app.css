@@ -364,28 +364,45 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .hero .stat-inline strong { display: block; font-size: 1.35rem; }
 .hero .stat-inline span { color: #bfdbfe; font-size: .85rem; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --blue-950: #e0eaff; --blue-800: #93c5fd; --blue-600: #3b82f6;
-    --blue-100: #1e3a5f; --blue-50: #16283f;
-    --ink: #e5edf7; --muted: #9db2c8; --line: #26394f; --surface: #12202f;
-    --shadow: 0 12px 32px rgba(0,0,0,.35);
-  }
-  body { background: linear-gradient(180deg, #0b1a2b 0, #0d1f33 220px, #0a1622 100%); }
-  .app-header { background: rgba(13,31,51,.92); border-bottom-color: rgba(38,57,79,.9); }
-  .sync-button, .btn.ghost, .empty, .stat-card { background: var(--surface); }
-  .field input, .field select, .field textarea, .modal { background: #0f1e2e; color: var(--ink); }
-  .field input, .field select, .field textarea { border-color: #33506e; }
-  .bottom-nav { background: rgba(15,30,46,.96); }
-  .status-banner { background: #2b2110; border-color: #92600f; color: #fde68a; }
-  .status-banner.error { background: #2b1212; border-color: #7f1d1d; color: #fecaca; }
-  .alert-card { background: #2b2110; border-color: #92600f; }
-  .alert-card.overdue { background: #2b1212; border-color: #7f1d1d; }
-  .badge.success { background: #123524; color: #86efac; }
-  .badge.warning { background: #3a2a0c; color: #fcd34d; }
-  .badge.danger { background: #3d1515; color: #fca5a5; }
-  .btn.danger { background: #3d1515; }
-  .close-button { background: var(--blue-50); }
+/* Tema escuro (preferência deste aparelho; ver prefs.js) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --blue-950: #e0eaff; --blue-800: #93c5fd; --blue-600: #3b82f6;
+  --blue-100: #1e3a5f; --blue-50: #16283f;
+  --ink: #e5edf7; --muted: #9db2c8; --line: #26394f; --surface: #12202f;
+  --danger: #f87171; --success: #4ade80; --warning: #fbbf24;
+  --shadow: 0 12px 32px rgba(0,0,0,.35);
 }
+:root[data-theme="dark"] body { background: linear-gradient(180deg, #0b1a2b 0, #0d1f33 220px, #0a1622 100%); }
+:root[data-theme="dark"] .app-header { background: rgba(13,31,51,.92); border-bottom-color: rgba(38,57,79,.9); }
+:root[data-theme="dark"] .sync-button,
+:root[data-theme="dark"] .btn.ghost,
+:root[data-theme="dark"] .empty,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .check-button { background: var(--surface); }
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field select,
+:root[data-theme="dark"] .field textarea,
+:root[data-theme="dark"] .modal { background: #0f1e2e; color: var(--ink); }
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field select,
+:root[data-theme="dark"] .field textarea { border-color: #33506e; }
+:root[data-theme="dark"] .bottom-nav { background: rgba(15,30,46,.96); }
+:root[data-theme="dark"] .status-banner { background: #2b2110; border-color: #92600f; color: #fde68a; }
+:root[data-theme="dark"] .status-banner.error { background: #2b1212; border-color: #7f1d1d; color: #fecaca; }
+:root[data-theme="dark"] .alert-card { background: #2b2110; border-color: #92600f; }
+:root[data-theme="dark"] .alert-card.overdue { background: #2b1212; border-color: #7f1d1d; }
+:root[data-theme="dark"] .badge.success { background: #123524; color: #86efac; }
+:root[data-theme="dark"] .badge.warning { background: #3a2a0c; color: #fcd34d; }
+:root[data-theme="dark"] .badge.danger { background: #3d1515; color: #fca5a5; }
+:root[data-theme="dark"] .btn.danger { background: #3d1515; color: #fca5a5; }
+:root[data-theme="dark"] .close-button { background: var(--blue-50); }
+:root[data-theme="dark"] .toast { background: #1e3a5f; color: #e5edf7; }
+:root[data-theme="dark"] .notice.warning { background: #2b2110; }
+:root[data-theme="dark"] .sync-button.ok { border-color: #166534; }
+:root[data-theme="dark"] .sync-button.warn { border-color: #92600f; }
+:root[data-theme="dark"] .sync-button.error { border-color: #7f1d1d; }
+
+.theme-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-option.selected { background: var(--blue-600); border-color: var(--blue-600); color: white; }
 .field input[type="checkbox"] { width: auto; margin-right: 8px; transform: scale(1.25); }

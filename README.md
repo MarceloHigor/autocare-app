@@ -98,7 +98,11 @@ Se já existirem dados dos dois lados (telefone e GitHub) na primeira ativação
 
 ## Avisos de manutenção
 
-O aplicativo mostra aviso visual na tela inicial e em **Próximas** quando uma manutenção agendada estiver vencida ou faltando **7 dias ou 500 km**. O aviso por quilometragem depende de manter a quilometragem atual atualizada (botão **Atualizar km**; registrar uma manutenção com km maior atualiza sozinho). Não há notificação push: o aviso aparece ao abrir o aplicativo.
+O aplicativo mostra aviso visual na tela inicial e em **Próximas** quando uma manutenção agendada estiver vencida ou faltando **7 dias ou 500 km**. O aviso por quilometragem depende de manter a quilometragem atual atualizada (botão **Atualizar km**; registrar uma manutenção com km maior atualiza sozinho).
+
+Em **Mais → Notificações** dá para ativar avisos neste aparelho (o navegador pede permissão), desativar ou enviar uma notificação de teste: manutenção perto avisa uma vez e vencida repete no máximo uma vez por dia. Sem um servidor de avisos, não há garantia com o aplicativo totalmente fechado por muito tempo: os avisos são verificados ao abrir, ao voltar ao aplicativo e enquanto ele está ativo ou recente.
+
+Em **Mais → Aparência**, o tema pode ser **Automático** (acompanha o telefone), **Claro** ou **Escuro**, salvo neste aparelho.
 
 ## Segurança e limites
 
@@ -111,10 +115,11 @@ O aplicativo mostra aviso visual na tela inicial e em **Próximas** quando uma m
 ## Arquivos deste pacote
 
 - `index.html` — estrutura e política de segurança.
-- `app.css` — visual mobile-first, com modo escuro.
+- `app.css` — visual mobile-first, com tema claro/escuro.
 - `app.js` — telas, CRUD, tags, relatórios, backup e sincronização opcional com a API do GitHub.
+- `prefs.js` — tema automático/claro/escuro e notificações locais deste aparelho.
 - `manifest.webmanifest` — instalação como PWA.
-- `sw.js` — cache da interface para abertura offline.
+- `sw.js` — cache da interface para abertura offline e clique na notificação.
 - `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` — ícones do aplicativo.
 - `dados-iniciais.json` — dados atuais para migração; **não publicar** junto do aplicativo.
 - `README.md` — este passo a passo.
